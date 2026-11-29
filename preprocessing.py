@@ -127,7 +127,5 @@ if __name__ == "__main__":
     print("Testing CairoGo Preprocessing Pipeline...")
     df_clean = preprocess_cairogo_pipeline()
     print(f"Pipeline executed successfully! Clean shape: {df_clean.shape}")
-```
 
----
 

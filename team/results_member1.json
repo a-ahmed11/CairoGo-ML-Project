@@ -1,0 +1,45 @@
+{
+ "join": {
+  "unmatched_before": 0.0686,
+  "unmatched_zones": [
+   "Badr City",
+   "Helwan",
+   "Madinaty"
+  ],
+  "fix": "Mapped legacy_name to zone_name using zones.csv; 0 unmatched after the fix"
+ },
+ "shift": {
+  "field": "distance_km",
+  "day_estimate": "2026-08-30",
+  "detail": {
+   "factor_to_km": 1.609344,
+   "fix": "multiply distance_km by 1.609344 for requests on or after the shift day"
+  }
+ },
+ "leakage": {
+  "columns_removed": [
+   "actual_trip_time_min",
+   "cancel_reason",
+   "trip_rating",
+   "support_ticket_flag"
+  ],
+  "single_feature_auc": {
+   "actual_trip_time_min": 1.0,
+   "cancel_reason": 1.0,
+   "trip_rating": 0.8478,
+   "support_ticket_flag": 0.6173
+  }
+ },
+ "confounding": {
+  "global_slope": -0.1868,
+  "within_slope": 0.4796,
+  "confounder": "pickup_zone_type"
+ },
+ "mnar": {
+  "weather_missing_share": 0.0501,
+  "weather_missing_fail_diff": 0.0375,
+  "rating_missing_share": 0.1178,
+  "rating_missing_fail_diff": 0.0535,
+  "interpretation": "informative"
+ }
+}

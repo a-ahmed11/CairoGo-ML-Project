@@ -1,0 +1,37 @@
+{
+ "rating_median": 4.55,
+ "zone_map": {
+  "Madinaty": "Madinaty District",
+  "Helwan": "Helwan District",
+  "Badr City": "Badr City District"
+ },
+ "zone_type_lookup": {
+  "Downtown": "downtown",
+  "Zamalek": "downtown",
+  "Garden City": "downtown",
+  "Abdeen": "downtown",
+  "Shubra": "downtown",
+  "Ramses": "downtown",
+  "Maadi": "midtown",
+  "Nasr City": "midtown",
+  "Heliopolis": "midtown",
+  "Mohandessin": "midtown",
+  "Dokki": "midtown",
+  "Agouza": "midtown",
+  "New Cairo": "new_city",
+  "6th October": "new_city",
+  "Sheikh Zayed": "new_city",
+  "Shorouk": "new_city",
+  "Obour": "new_city",
+  "Madinaty District": "new_city",
+  "Helwan District": "suburb",
+  "Tora": "suburb",
+  "Badr City District": "suburb",
+  "Qalyub": "suburb",
+  "Khanka": "suburb",
+  "Cairo Airport": "airport"
+ },
+ "shift_field": "distance_km",
+ "shift_day": "2026-08-30",
+ "miles_to_km": 1.609344
+}
