@@ -1,0 +1,313 @@
+{
+  "join": {
+    "unmatched_before": 0.0686,
+    "unmatched_zones": [
+      "Badr City",
+      "Helwan",
+      "Madinaty"
+    ],
+    "fix": "Mapped legacy_name to zone_name using zones.csv; 0 unmatched after the fix"
+  },
+  "shift": {
+    "field": "distance_km",
+    "day_estimate": "2026-08-30",
+    "detail": {
+      "factor_to_km": 1.609344,
+      "fix": "multiply distance_km by 1.609344 for requests on or after the shift day"
+    }
+  },
+  "leakage": {
+    "columns_removed": [
+      "actual_trip_time_min",
+      "cancel_reason",
+      "trip_rating",
+      "support_ticket_flag"
+    ],
+    "single_feature_auc": {
+      "actual_trip_time_min": 1.0,
+      "cancel_reason": 1.0,
+      "trip_rating": 0.8478,
+      "support_ticket_flag": 0.6173
+    }
+  },
+  "confounding": {
+    "global_slope": -0.1868,
+    "within_slope": 0.4796,
+    "confounder": "pickup_zone_type"
+  },
+  "mnar": {
+    "weather_missing_share": 0.0501,
+    "weather_missing_fail_diff": 0.0375,
+    "rating_missing_share": 0.1178,
+    "rating_missing_fail_diff": 0.0535,
+    "interpretation": "informative"
+  },
+  "self_reported_holdout_recall": 0.660862,
+  "validation": {
+    "logistic": {
+      "auc": 0.812142,
+      "recall_at_15": 0.391384,
+      "brier": 0.120799,
+      "cost": 3069.0
+    },
+    "hgb": {
+      "auc": 0.92282,
+      "recall_at_15": 0.660862,
+      "brier": 0.068122,
+      "cost": 1599.0
+    },
+    "knn_fixed": {
+      "k": 25,
+      "auc": 0.785043,
+      "recall_at_15": 0.417965,
+      "brier": 0.128529,
+      "cost": 2924.0
+    },
+    "nn": {
+      "auc": 0.871759,
+      "recall_at_15": 0.565536,
+      "hidden_layers": [
+        64,
+        32
+      ],
+      "early_stopping": true
+    }
+  },
+  "knn_scaling": "scaled",
+  "nn_scaling": {
+    "auc_scaled": 0.871759,
+    "auc_unscaled": 0.872224
+  },
+  "nn_decision": "do_not_deploy",
+  "segmentation": {
+    "method": "KMeans on six customer aggregates; log1p request count and standard-scaled features",
+    "k": 2,
+    "features": [
+      "request_count",
+      "failure_rate",
+      "mean_distance_km",
+      "mean_est_fare",
+      "mean_eta_estimate_min",
+      "mean_surge_multiplier"
+    ],
+    "scaled": true,
+    "silhouette": 0.2457522757147373,
+    "stability_ari": 0.9997006441994453,
+    "stability_method": "Mean pairwise adjusted Rand index over 5 reruns with different fixed random seeds",
+    "candidate_diagnostics": [
+      {
+        "k": 2,
+        "silhouette": 0.2457522757147373,
+        "silhouette_std": 0.003563146200536129,
+        "stability_ari": 0.9997006441994453
+      },
+      {
+        "k": 3,
+        "silhouette": 0.21907266543256632,
+        "silhouette_std": 0.0033899515369201815,
+        "stability_ari": 0.9644239444818309
+      },
+      {
+        "k": 4,
+        "silhouette": 0.2403301742372995,
+        "silhouette_std": 0.003822123214658656,
+        "stability_ari": 0.9912063242590158
+      },
+      {
+        "k": 5,
+        "silhouette": 0.2223795591059139,
+        "silhouette_std": 0.006179191279356743,
+        "stability_ari": 0.7948476760897234
+      },
+      {
+        "k": 6,
+        "silhouette": 0.22486283538306445,
+        "silhouette_std": 0.00319609895359365,
+        "stability_ari": 0.9828695684180044
+      },
+      {
+        "k": 7,
+        "silhouette": 0.22146391099822688,
+        "silhouette_std": 0.0020377926894017133,
+        "stability_ari": 0.9907564160147043
+      },
+      {
+        "k": 8,
+        "silhouette": 0.23058146423629516,
+        "silhouette_std": 0.002885008197475124,
+        "stability_ari": 0.9527789244707507
+      }
+    ],
+    "cluster_shares": {
+      "0": 0.3596132391223503,
+      "1": 0.6403867608776497
+    }
+  },
+  "segment_interpretations": {
+    "0": "Cluster 0 is high-activity with 1934 customers (36.0%), mean 6.5 requests, failure rate 9.3%, and average fare 108.0.",
+    "1": "Cluster 1 is low-activity with 3444 customers (64.0%), mean 4.5 requests, failure rate 25.4%, and average fare 102.4."
+  },
+  "local_k": {
+    "k_selected_on": "train_only",
+    "n_resamples": 5,
+    "delta_cost_mean": 0.04656961799357373,
+    "delta_cost_std": 0.019053003963892697,
+    "claim": "worse",
+    "mean_k_by_zone_type": {
+      "airport": 11.2272537413952,
+      "downtown": 4.9748170906234295,
+      "midtown": 7.256960925887019,
+      "new_city": 10.475496036656532,
+      "suburb": 10.820306361205038
+    },
+    "failure_case_trip_ids": [
+      119575,
+      118137,
+      118845
+    ],
+    "failure_reasons": [
+      "The request completed (true label 0) but scored 0.952, at or above 0.2; its three nearest training consensus scores were 1.000, 1.000, 0.857, so the local neighborhood overstated its risk.",
+      "The request completed (true label 0) but scored 0.933, at or above 0.2; its three nearest training consensus scores were 1.000, 1.000, 0.800, so the local neighborhood overstated its risk.",
+      "The request completed (true label 0) but scored 0.933, at or above 0.2; its three nearest training consensus scores were 1.000, 1.000, 0.800, so the local neighborhood overstated its risk."
+    ],
+    "k_grid": [
+      3,
+      5,
+      9,
+      15,
+      25
+    ],
+    "local_neighborhood_size": 25,
+    "prediction_neighbors_r": 3,
+    "cost_definition": "(4 * FN + FP) / validation_rows at p_fail >= 0.2",
+    "training_sample_cap": 8000,
+    "training_sample_method": "Uniform random sample without replacement from each chronological training window; same sampled rows used for fixed-k and Local-k",
+    "local_k_definition": "Per point, choose k minimizing mean leave-one-out error of its nearest max-grid training neighbors (excluding the point itself); consensus=(2*y_i+sum neighbor labels)/(2+k_i); predict by averaging consensus of the three nearest training points",
+    "folds": [
+      {
+        "fold": 1,
+        "train_end": "2026-07-02 21:34:36",
+        "validation_start": "2026-07-02 21:35:36",
+        "validation_end": "2026-07-14 17:05:09",
+        "train_rows": 14000,
+        "training_rows_used": 8000,
+        "validation_rows": 2800,
+        "selected_fixed_k": 25,
+        "fixed_k_inner_costs": {
+          "3": 0.569375,
+          "5": 0.575,
+          "9": 0.5,
+          "15": 0.506875,
+          "25": 0.493125
+        },
+        "fixed_k_cost": 0.495,
+        "local_k_cost": 0.5307142857142857,
+        "delta_cost": 0.0357142857142857
+      },
+      {
+        "fold": 2,
+        "train_end": "2026-07-14 17:05:09",
+        "validation_start": "2026-07-14 17:05:40",
+        "validation_end": "2026-07-26 12:25:49",
+        "train_rows": 16800,
+        "training_rows_used": 8000,
+        "validation_rows": 2800,
+        "selected_fixed_k": 25,
+        "fixed_k_inner_costs": {
+          "3": 0.5575,
+          "5": 0.545,
+          "9": 0.48,
+          "15": 0.476875,
+          "25": 0.45375
+        },
+        "fixed_k_cost": 0.47928571428571426,
+        "local_k_cost": 0.5414285714285715,
+        "delta_cost": 0.06214285714285722
+      },
+      {
+        "fold": 3,
+        "train_end": "2026-07-26 12:25:49",
+        "validation_start": "2026-07-26 12:42:24",
+        "validation_end": "2026-08-07 07:54:18",
+        "train_rows": 19600,
+        "training_rows_used": 8000,
+        "validation_rows": 2800,
+        "selected_fixed_k": 25,
+        "fixed_k_inner_costs": {
+          "3": 0.589375,
+          "5": 0.583125,
+          "9": 0.548125,
+          "15": 0.52875,
+          "25": 0.473125
+        },
+        "fixed_k_cost": 0.49142857142857144,
+        "local_k_cost": 0.5621428571428572,
+        "delta_cost": 0.07071428571428573
+      },
+      {
+        "fold": 4,
+        "train_end": "2026-08-07 07:54:18",
+        "validation_start": "2026-08-07 07:57:45",
+        "validation_end": "2026-08-18 23:57:57",
+        "train_rows": 22400,
+        "training_rows_used": 8000,
+        "validation_rows": 2800,
+        "selected_fixed_k": 25,
+        "fixed_k_inner_costs": {
+          "3": 0.580625,
+          "5": 0.5875,
+          "9": 0.516875,
+          "15": 0.50875,
+          "25": 0.48875
+        },
+        "fixed_k_cost": 0.5282142857142857,
+        "local_k_cost": 0.5671428571428572,
+        "delta_cost": 0.038928571428571423
+      },
+      {
+        "fold": 5,
+        "train_end": "2026-08-18 23:57:57",
+        "validation_start": "2026-08-19 00:29:41",
+        "validation_end": "2026-08-29 23:46:46",
+        "train_rows": 25200,
+        "training_rows_used": 8000,
+        "validation_rows": 2801,
+        "selected_fixed_k": 25,
+        "fixed_k_inner_costs": {
+          "3": 0.564375,
+          "5": 0.563125,
+          "9": 0.515625,
+          "15": 0.518125,
+          "25": 0.505
+        },
+        "fixed_k_cost": 0.4962513388075687,
+        "local_k_cost": 0.5215994287754373,
+        "delta_cost": 0.02534808996786858
+      }
+    ],
+    "failure_cases": [
+      {
+        "trip_id": 119575,
+        "true_label": 0,
+        "p_fail": 0.9523809552192688,
+        "selected_neighbor_k_mean": 8.03775,
+        "reason": "The request completed (true label 0) but scored 0.952, at or above 0.2; its three nearest training consensus scores were 1.000, 1.000, 0.857, so the local neighborhood overstated its risk."
+      },
+      {
+        "trip_id": 118137,
+        "true_label": 0,
+        "p_fail": 0.9333333373069763,
+        "selected_neighbor_k_mean": 8.03775,
+        "reason": "The request completed (true label 0) but scored 0.933, at or above 0.2; its three nearest training consensus scores were 1.000, 1.000, 0.800, so the local neighborhood overstated its risk."
+      },
+      {
+        "trip_id": 118845,
+        "true_label": 0,
+        "p_fail": 0.9333333373069763,
+        "selected_neighbor_k_mean": 8.03775,
+        "reason": "The request completed (true label 0) but scored 0.933, at or above 0.2; its three nearest training consensus scores were 1.000, 1.000, 0.800, so the local neighborhood overstated its risk."
+      }
+    ]
+  },
+  "version": 9
+}
