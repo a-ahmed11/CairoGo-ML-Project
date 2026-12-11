@@ -1,0 +1,295 @@
+{
+  "team_id": "20240009",
+  "version": 9,
+  "self_reported_holdout_recall": 0.660862,
+  "join": {
+    "unmatched_before": 0.0686,
+    "unmatched_zones": [
+      "Badr City",
+      "Helwan",
+      "Madinaty"
+    ],
+    "fix": "Mapped legacy_name to zone_name using zones.csv; 0 unmatched after the fix"
+  },
+  "shift": {
+    "field": "distance_km",
+    "day_estimate": "2026-08-30",
+    "detail": {
+      "factor_to_km": 1.609344,
+      "fix": "multiply distance_km by 1.609344 for requests on or after the shift day"
+    }
+  },
+  "leakage": {
+    "columns_removed": [
+      "actual_trip_time_min",
+      "cancel_reason",
+      "trip_rating",
+      "support_ticket_flag"
+    ],
+    "single_feature_auc": {
+      "actual_trip_time_min": 1.0,
+      "cancel_reason": 1.0,
+      "trip_rating": 0.8478,
+      "support_ticket_flag": 0.6173
+    }
+  },
+  "mnar": {
+    "weather_missing_share": 0.0501,
+    "weather_missing_fail_diff": 0.0375,
+    "rating_missing_share": 0.1178,
+    "rating_missing_fail_diff": 0.0535,
+    "interpretation": "informative"
+  },
+  "confounding": {
+    "global_slope": -0.1868,
+    "within_slope": 0.4796,
+    "confounder": "pickup_zone_type"
+  },
+  "validation": {
+    "logistic": {
+      "auc": 0.812142,
+      "recall_at_15": 0.391384,
+      "brier": 0.120799,
+      "cost": 0.389038
+    },
+    "hgb": {
+      "auc": 0.92282,
+      "recall_at_15": 0.660862,
+      "brier": 0.068122,
+      "cost": 0.241207
+    },
+    "knn_fixed": {
+      "k": 25,
+      "auc": 0.785043,
+      "recall_at_15": 0.417965,
+      "brier": 0.128529,
+      "cost": 0.472773
+    },
+    "local_k": {
+      "auc": 0.730959,
+      "recall_at_15": 0.326306,
+      "brier": 0.140935,
+      "cost": 0.519729
+    },
+    "nn": {
+      "auc": 0.875125,
+      "recall_at_15": 0.565536,
+      "hidden_layers": [
+        64,
+        32
+      ],
+      "early_stopping": true
+    }
+  },
+  "knn_scaling": "scaled",
+  "nn_scaling": {
+    "auc_scaled": 0.875125,
+    "auc_unscaled": 0.865766
+  },
+  "nn_decision": "do_not_deploy",
+  "investigation": {
+    "recall_before_fix": 0.247019,
+    "recall_after_fix": 0.681431
+  },
+  "local_k": {
+    "k_selected_on": "train_only",
+    "n_resamples": 5,
+    "delta_cost_mean": 0.04656961799357373,
+    "delta_cost_std": 0.019053003963892697,
+    "claim": "worse",
+    "mean_k_by_zone_type": {
+      "airport": 11.2272537413952,
+      "downtown": 4.9748170906234295,
+      "midtown": 7.256960925887019,
+      "new_city": 10.475496036656532,
+      "suburb": 10.820306361205038
+    },
+    "failure_case_trip_ids": [
+      119575,
+      118137,
+      118845
+    ],
+    "failure_reasons": [
+      "The request completed (true label 0) but scored 0.952, at or above 0.2; its three nearest training consensus scores were 1.000, 1.000, 0.857, so the local neighborhood overstated its risk.",
+      "The request completed (true label 0) but scored 0.933, at or above 0.2; its three nearest training consensus scores were 1.000, 1.000, 0.800, so the local neighborhood overstated its risk.",
+      "The request completed (true label 0) but scored 0.933, at or above 0.2; its three nearest training consensus scores were 1.000, 1.000, 0.800, so the local neighborhood overstated its risk."
+    ]
+  },
+  "segmentation": {
+    "method": "KMeans on six customer aggregates; log1p request count and standard-scaled features",
+    "k": 2,
+    "features": [
+      "request_count",
+      "failure_rate",
+      "mean_distance_km",
+      "mean_est_fare",
+      "mean_eta_estimate_min",
+      "mean_surge_multiplier"
+    ],
+    "scaled": true,
+    "silhouette": 0.2457522757147373,
+    "stability_ari": 0.9997006441994453,
+    "stability_method": "Mean pairwise adjusted Rand index over 5 reruns with different fixed random seeds",
+    "candidate_diagnostics": [
+      {
+        "k": 2,
+        "silhouette": 0.2457522757147373,
+        "silhouette_std": 0.003563146200536129,
+        "stability_ari": 0.9997006441994453
+      },
+      {
+        "k": 3,
+        "silhouette": 0.21907266543256632,
+        "silhouette_std": 0.0033899515369201815,
+        "stability_ari": 0.9644239444818309
+      },
+      {
+        "k": 4,
+        "silhouette": 0.2403301742372995,
+        "silhouette_std": 0.003822123214658656,
+        "stability_ari": 0.9912063242590158
+      },
+      {
+        "k": 5,
+        "silhouette": 0.2223795591059139,
+        "silhouette_std": 0.006179191279356743,
+        "stability_ari": 0.7948476760897234
+      },
+      {
+        "k": 6,
+        "silhouette": 0.22486283538306445,
+        "silhouette_std": 0.00319609895359365,
+        "stability_ari": 0.9828695684180044
+      },
+      {
+        "k": 7,
+        "silhouette": 0.22146391099822688,
+        "silhouette_std": 0.0020377926894017133,
+        "stability_ari": 0.9907564160147043
+      },
+      {
+        "k": 8,
+        "silhouette": 0.23058146423629516,
+        "silhouette_std": 0.002885008197475124,
+        "stability_ari": 0.9527789244707507
+      }
+    ],
+    "cluster_shares": {
+      "0": 0.3596132391223503,
+      "1": 0.6403867608776497
+    }
+  },
+  "segment_interpretations": {
+    "0": "Cluster 0 is high-activity with 1934 customers (36.0%), mean 6.5 requests, failure rate 9.3%, and average fare 108.0.",
+    "1": "Cluster 1 is low-activity with 3444 customers (64.0%), mean 4.5 requests, failure rate 25.4%, and average fare 102.4."
+  },
+  "review_disagreements": [
+    {
+      "review_id": "622d846fa7",
+      "nb_pred": "Very good",
+      "svm_pred": "Excellent",
+      "why": "SVM chose 'Excellent' because words such as best, excellent, beat push its linear boundary toward that label; Naive Bayes chose 'Very good' by a small margin (prior +0.04, words +0.01 from downstairs, bar, food) because it treats every word as independent evidence."
+    },
+    {
+      "review_id": "6c04d8f228",
+      "nb_pred": "Very good",
+      "svm_pred": "Good",
+      "why": "SVM chose 'Good' because words such as ok, decent, restaurant push its linear boundary toward that label; Naive Bayes chose 'Very good' mainly because its class prior favours that frequent label (+0.91 log-units, and it only ever predicts Very good or Excellent) while the words add little (+0.07)."
+    },
+    {
+      "review_id": "313da64a3e",
+      "nb_pred": "Very good",
+      "svm_pred": "Very bad",
+      "why": "SVM chose 'Very bad' because words such as awful, yuck, food push its linear boundary toward that label; Naive Bayes chose 'Very good' mainly because its class prior favours that frequent label (+1.55 log-units, and it only ever predicts Very good or Excellent) and the words push the same way (+1.48 from big, salad, nice)."
+    },
+    {
+      "review_id": "d54308624d",
+      "nb_pred": "Very good",
+      "svm_pred": "Bad",
+      "why": "SVM chose 'Bad' because words such as generic, won, likely push its linear boundary toward that label; Naive Bayes chose 'Very good' mainly because its class prior favours that frequent label (+1.34 log-units, and it only ever predicts Very good or Excellent) while the words add little (+0.30)."
+    },
+    {
+      "review_id": "30b066c3be",
+      "nb_pred": "Excellent",
+      "svm_pred": "Very good",
+      "why": "SVM chose 'Very good' because words such as locations, chandler, fresh push its linear boundary toward that label; Naive Bayes chose 'Excellent' mainly because words such as donuts, consistently, describes favour it over 'Very good' (+0.27 log-units, more than the prior gap of -0.04)."
+    },
+    {
+      "review_id": "1068c5c56f",
+      "nb_pred": "Excellent",
+      "svm_pred": "Very bad",
+      "why": "SVM chose 'Very bad' because words such as filed, says, business push its linear boundary toward that label; Naive Bayes chose 'Excellent' mainly because its class prior favours that frequent label (+1.51 log-units, and it only ever predicts Very good or Excellent) while the words add little (+0.24)."
+    }
+  ],
+  "decision": {
+    "rules_version": "V4",
+    "policy_name": "cost-penalised greedy: best eligible action by benefit minus lambda*cost, lambda chosen per batch",
+    "public_holdout": {
+      "n_requests": 2844,
+      "capacity": 426,
+      "budget": 8532.0,
+      "n_actions": 426,
+      "total_cost": 8225.0,
+      "est_benefit": {
+        "no_action": 0,
+        "top_risk_contact": 3282.89,
+        "cost_aware": 8215.5,
+        "proposed": 8310.57
+      }
+    },
+    "segments_analysis": {
+      "validation": "model + customer history from trips.csv only; decisions evaluated on recent_labelled with its true labels",
+      "policy_without_segments_sim": 7450.0,
+      "policy_with_segments_sim": 7446.0,
+      "difference": -4.0,
+      "difference_std": 15.55,
+      "claim": "no_difference",
+      "explanation": "On recent_labelled (model and customer history built from trips only) the policy without segments earns a simulated 7450 EGP and the version that rescales p_fail per segment earns 7446 EGP, a difference of -4 (bootstrap std 16), which is not larger than 2 std, so the claim is 'no_difference'. Cluster numbers are arbitrary labels and the two segments differ little once the model already sees customer features. The policy's own estimate on this batch is 10120 EGP versus 7450 simulated with true labels: picking the highest estimates also picks the most optimistic predictions.",
+      "segment_table": [
+        {
+          "cluster": -1,
+          "n_requests": 104,
+          "mean_est_loss": 51.73,
+          "share_actioned": 0.1635
+        },
+        {
+          "cluster": 0,
+          "n_requests": 1224,
+          "mean_est_loss": 131.97,
+          "share_actioned": 0.098
+        },
+        {
+          "cluster": 1,
+          "n_requests": 1516,
+          "mean_est_loss": 106.6,
+          "share_actioned": 0.1906
+        }
+      ]
+    },
+    "calibration": {
+      "method": "isotonic regression",
+      "split": "model trained on first 80% of trips (time order); isotonic fitted on the first half of the later 20%, Brier measured on its second half",
+      "brier_before": 0.068957,
+      "brier_after": 0.069256
+    },
+    "uncertainty": {
+      "metric": "recall_at_15",
+      "point": 0.660862,
+      "ci_low": 0.637898,
+      "ci_high": 0.680646,
+      "method": "bootstrap over validation requests (95% percentile interval)",
+      "n_resamples": 200
+    },
+    "error_by_group": {
+      "group": "pickup_zone_type",
+      "miss_rate": {
+        "airport": 0.1639,
+        "downtown": 0.1852,
+        "midtown": 0.8759,
+        "new_city": 0.1343,
+        "suburb": 0.1312
+      },
+      "worst_group": "midtown"
+    }
+  }
+}

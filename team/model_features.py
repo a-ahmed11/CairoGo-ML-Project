@@ -99,14 +99,25 @@ def engineer_features(
     df = requests[REQUEST_COLUMNS].copy()
     df["request_ts"] = pd.to_datetime(df["request_ts"], errors="coerce")
 
+    # Robustness for raw/unusual input: force a predictable type for every raw column so a
+    # fully-empty column, text in a number column, or ints in a float column cannot crash.
+    for col in ["distance_km", "surge_multiplier", "est_fare", "eta_estimate_min"]:
+        df[col] = pd.to_numeric(df[col], errors="coerce").astype("float64")
+    for col in ["pickup_zone", "dropoff_zone", "weather", "payment_method", "service_level"]:
+        df[col] = df[col].astype("object")
+
     # Member 1's audited repairs: legacy zone-name aliases and miles-to-km shift.
     zone_map = params.get("zone_map", {})
-    df["pickup_zone"] = df["pickup_zone"].replace(zone_map)
-    df["dropoff_zone"] = df["dropoff_zone"].replace(zone_map)
+    # .replace() on an all-empty text column turns it back into float64 in pandas 2.x, which breaks the
+    # zone merge below; .astype("object") after each replace keeps the type stable on every pandas version.
+    df["pickup_zone"] = df["pickup_zone"].replace(zone_map).astype("object")
+    df["dropoff_zone"] = df["dropoff_zone"].replace(zone_map).astype("object")
 
     shift_day = pd.Timestamp(params.get("shift_day", "2026-08-30"))
     unit_factor = float(params.get("miles_to_km", 1.609344))
-    after_shift = df["request_ts"].ge(shift_day)
+    # Rows whose timestamp is missing/unreadable are treated as AFTER the shift: new requests
+    # arrive after the app release, so assuming "recent" is the safe default.
+    after_shift = df["request_ts"].ge(shift_day) | df["request_ts"].isna()
     df.loc[after_shift, "distance_km"] = pd.to_numeric(
         df.loc[after_shift, "distance_km"], errors="coerce"
     ) * unit_factor
@@ -125,8 +136,8 @@ def engineer_features(
     }).copy()
     df = df.merge(customer_meta, on="customer_id", how="left", validate="many_to_one")
     df = df.merge(driver_meta, on="driver_id", how="left", validate="many_to_one")
-    df["customer_home_zone"] = df["customer_home_zone"].replace(zone_map)
-    df["driver_home_zone"] = df["driver_home_zone"].replace(zone_map)
+    df["customer_home_zone"] = df["customer_home_zone"].replace(zone_map).astype("object")
+    df["driver_home_zone"] = df["driver_home_zone"].replace(zone_map).astype("object")
 
     # Zone descriptors are joined after the legacy-name repair.
     zone_meta = zones[["zone_name", "zone_type", "has_metro"]].drop_duplicates("zone_name")
