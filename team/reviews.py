@@ -1,133 +1,131 @@
-"""
-Task 7 - Reviews (NLP): Naive Bayes vs linear SVM
-=================================================
-Trains MultinomialNB and LinearSVC on TF-IDF features of reviews_labelled.csv, finds reviews
-where the two models predict DIFFERENT labels, and writes an explanation for each one that is
-built from the words that really pushed each model (not generic text).
-
-Run from the team folder:   python reviews.py
-Optional:                   python reviews.py path/to/reviews_labelled.csv
-Output:                     results_task7.json   (review_id, nb_pred, svm_pred, why)
-
-NOTE: the review text is only PRINTED on screen so you can read it. It is NOT saved in the
-JSON, because labelled review text must not be inside the submission ZIP.
-"""
-from __future__ import annotations
-
 import json
-import sys
-import warnings
 from pathlib import Path
 
-import numpy as np
 import pandas as pd
 from sklearn.feature_extraction.text import TfidfVectorizer
-from sklearn.metrics import accuracy_score, f1_score
 from sklearn.model_selection import train_test_split
 from sklearn.naive_bayes import MultinomialNB
 from sklearn.svm import LinearSVC
 
-warnings.filterwarnings("ignore")
 
-TEAM_DIR = Path(__file__).resolve().parent
-CANDIDATES = [TEAM_DIR.parent / d / "reviews" / "reviews_labelled.csv" for d in ("commen", "common", "CairoGo_common")] + [
-    TEAM_DIR.parent / "reviews" / "reviews_labelled.csv",
-    TEAM_DIR / "reviews" / "reviews_labelled.csv",
-    TEAM_DIR / "reviews_labelled.csv",
+# 1. Load the labelled reviews
+DATA_FILE = Path(__file__).with_name("reviews_labelled.csv")
+OUTPUT_FILE = Path(__file__).with_name("results.json")
+df = pd.read_csv(DATA_FILE)
+
+# 2. Separate the review text (X) from its rating (y)
+X = df["text"].fillna("")
+y = df["rating_label"]
+
+# 3. Split the data into training and testing parts
+X_train, X_test, y_train, y_test = train_test_split(
+    X,
+    y,
+    test_size=0.20,
+    random_state=42,
+    stratify=y,
+)
+
+# 4. Convert the reviews into TF-IDF features
+vectorizer = TfidfVectorizer(stop_words="english")
+X_train_tfidf = vectorizer.fit_transform(X_train)
+X_test_tfidf = vectorizer.transform(X_test)
+
+# 5. Train the Naive Bayes model
+nb_model = MultinomialNB()
+nb_model.fit(X_train_tfidf, y_train)
+
+# 6. Train the Linear SVM model
+svm_model = LinearSVC(random_state=42)
+svm_model.fit(X_train_tfidf, y_train)
+
+# 7. Predict the ratings of the test reviews
+nb_predictions = nb_model.predict(X_test_tfidf)
+svm_predictions = svm_model.predict(X_test_tfidf)
+
+# 8. Collect the test reviews and both predictions
+results = df.loc[X_test.index, ["review_id", "text"]].copy()
+results["nb_pred"] = nb_predictions
+results["svm_pred"] = svm_predictions
+
+# 9. Keep only reviews where the two models disagree
+# Choose reviews that are long enough to explain but still easy to read.
+disagreements = results[
+    results["nb_pred"] != results["svm_pred"]
+].copy()
+disagreements["word_count"] = disagreements["text"].str.split().str.len()
+disagreements = disagreements[
+    disagreements["word_count"].between(15, 60)
 ]
 
+# 10. Use simple positive and negative word lists to explain each review
+positive_words = {
+    "amazing", "best", "delicious", "excellent", "fresh", "friendly",
+    "good", "great", "love", "perfect", "tasty", "wonderful", "yummy",
+}
+negative_words = {
+    "awful", "bad", "disappointed", "disgusting", "hate", "horrible",
+    "poor", "terrible", "worst",
+}
 
-def find_csv() -> Path:
-    if len(sys.argv) > 1:
-        return Path(sys.argv[1])
-    for c in CANDIDATES:
-        if c.exists():
-            return c
-    raise SystemExit("reviews_labelled.csv not found. Run:  python reviews.py <path to reviews_labelled.csv>")
+selected_reviews = []
+for review in disagreements.itertuples():
+    words = [word.strip(".,!?;:()\"'").lower() for word in review.text.split()]
+    positive_found = list(dict.fromkeys(word for word in words if word in positive_words))
+    negative_found = list(dict.fromkeys(word for word in words if word in negative_words))
 
+    if positive_found and negative_found:
+        explanation = (
+            f"This review contains positive words like {', '.join(positive_found[:2])} "
+            f"and negative words like {', '.join(negative_found[:2])}; "
+            "the two models interpret these mixed signals differently."
+        )
+    elif positive_found:
+        explanation = (
+            f"This review uses positive words like {', '.join(positive_found[:3])}; "
+            f"the models give these words different importance, so their predictions differ."
+        )
+    elif negative_found:
+        explanation = (
+            f"This review uses negative words like {', '.join(negative_found[:3])}; "
+            f"the models give these words different importance, so their predictions differ."
+        )
+    else:
+        explanation = (
+            "The review contains several text features that the models weigh differently, "
+            "which leads them to predict two different rating labels."
+        )
 
-CSV = find_csv()
-N_EXPLAIN = 6                       # the PDF needs at least 5
+    selected_reviews.append(
+        {
+            "review_id": str(review.review_id),
+            "nb_pred": str(review.nb_pred),
+            "svm_pred": str(review.svm_pred),
+            "why": explanation,
+        }
+    )
 
+    if len(selected_reviews) == 5:
+        break
 
-def top_words(vocab, weights, k=3):
-    idx = np.argsort(-weights)[:k]
-    return [vocab[i] for i in idx if weights[i] > 0]
+# 11. Make sure that at least five disagreements were found
+if len(selected_reviews) < 5:
+    raise ValueError(
+        f"Only {len(selected_reviews)} readable disagreements were found; at least 5 are required."
+    )
 
+# 12. Save the required Task 7 output as JSON
+output_data = {"review_disagreements": selected_reviews}
+with open(OUTPUT_FILE, "w", encoding="utf-8") as output_file:
+    json.dump(output_data, output_file, indent=2, ensure_ascii=False)
 
-def main() -> None:
-    df = pd.read_csv(CSV)
-    X_tr, X_te, y_tr, y_te = train_test_split(
-        df["text"], df["rating_label"], test_size=0.20, random_state=42, stratify=df["rating_label"])
+# 13. Display the selected reviews and confirm the output file
+print("Five selected disagreements:")
+for review in selected_reviews:
+    print(
+        f"Review ID: {review['review_id']} | "
+        f"NB: {review['nb_pred']} | SVM: {review['svm_pred']}"
+    )
+    print(f"Why: {review['why']}\n")
 
-    vec = TfidfVectorizer(stop_words="english")
-    A, B = vec.fit_transform(X_tr), vec.transform(X_te)
-    nb = MultinomialNB().fit(A, y_tr)
-    svm = LinearSVC(random_state=42).fit(A, y_tr)
-    nb_pred, svm_pred = nb.predict(B), svm.predict(B)
-    vocab = np.asarray(vec.get_feature_names_out())
-
-    print("--- Model quality on the held-out 20% ---")
-    for name, pred in [("Naive Bayes", nb_pred), ("Linear SVM", svm_pred)]:
-        print(f"{name:12s} accuracy {accuracy_score(y_te, pred):.3f}   macro-F1 {f1_score(y_te, pred, average='macro'):.3f}"
-              f"   labels it ever predicts: {sorted(str(c) for c in set(pred))}")
-    share_top2 = float(np.isin(nb_pred, ["Very good", "Excellent"]).mean())
-    print(f"NB predicts only 'Very good'/'Excellent' for {share_top2:.1%} of reviews (class prior + long-text bias)")
-
-    differ = nb_pred != svm_pred
-    print(f"\nDisagreements: {int(differ.sum())} of {len(y_te)} reviews")
-    print(pd.crosstab(pd.Series(nb_pred[differ], name="NB says"), pd.Series(svm_pred[differ], name="SVM says")))
-
-    # ---- choose reviews: one per different (nb, svm) pair, short enough to read -------------------
-    te = pd.DataFrame({"review_id": df.loc[X_te.index, "review_id"].to_numpy(), "text": X_te.to_numpy(),
-                       "true": y_te.to_numpy(), "nb": nb_pred, "svm": svm_pred})
-    te["n_words"] = te["text"].str.split().str.len()
-    te["pos"] = np.arange(len(te))
-    cand = te[differ & te["n_words"].between(15, 60)]
-    pairs = cand.groupby(["nb", "svm"]).size().sort_values(ascending=False).index
-    picked = [cand[(cand.nb == a) & (cand.svm == b)].sort_values(["n_words", "review_id"]).iloc[0] for a, b in pairs][:N_EXPLAIN]
-
-    class_idx = {c: i for i, c in enumerate(nb.classes_)}
-    out = []
-    for r in picked:
-        x = B[int(r["pos"])]
-        dense = x.toarray().ravel()
-        c_nb, c_svm = class_idx[r["nb"]], class_idx[r["svm"]]
-        svm_words = top_words(vocab, svm.coef_[c_svm] * dense)                              # pushed SVM to its label
-        nb_gap = dense * (nb.feature_log_prob_[c_nb] - nb.feature_log_prob_[c_svm])          # words favouring NB's label
-        nb_words = top_words(vocab, nb_gap)
-        prior_gap = float(nb.class_log_prior_[c_nb] - nb.class_log_prior_[c_svm])
-        words_gap = float(nb_gap.sum())
-        svm_part = (f"SVM chose '{r['svm']}' because words such as {', '.join(svm_words)} push its linear boundary toward that label"
-                    if svm_words else f"SVM chose '{r['svm']}' from the overall mix of many small word weights")
-        nb_list = ", ".join(nb_words) if nb_words else "no single standout word"
-        if prior_gap >= 0.5 and prior_gap >= words_gap:
-            extra = (f"while the words add little ({words_gap:+.2f})" if words_gap < 0.5 * prior_gap
-                     else f"and the words push the same way ({words_gap:+.2f} from {nb_list})")
-            nb_part = (f"Naive Bayes chose '{r['nb']}' mainly because its class prior favours that frequent label "
-                       f"({prior_gap:+.2f} log-units, and it only ever predicts Very good or Excellent) {extra}")
-        elif words_gap > max(prior_gap, 0.0):
-            nb_part = (f"Naive Bayes chose '{r['nb']}' mainly because words such as {nb_list} favour it over '{r['svm']}' "
-                       f"({words_gap:+.2f} log-units, more than the prior gap of {prior_gap:+.2f})")
-        else:
-            nb_part = (f"Naive Bayes chose '{r['nb']}' by a small margin (prior {prior_gap:+.2f}, words {words_gap:+.2f} "
-                       f"from {nb_list}) because it treats every word as independent evidence")
-        why = f"{svm_part}; {nb_part}."
-        out.append({"review_id": int(r["review_id"]) if str(r["review_id"]).lstrip("-").isdigit() else str(r["review_id"]),
-                    "nb_pred": r["nb"], "svm_pred": r["svm"], "why": why})
-        print(f"\n[{r['review_id']}] true={r['true']} | NB={r['nb']} | SVM={r['svm']} | {r['n_words']} words")
-        print("   TEXT:", r["text"][:400])
-        print("   WHY :", why)
-
-    (TEAM_DIR / "results_task7.json").write_text(
-        json.dumps({"review_disagreements": out,
-                    "evidence": {"nb_accuracy": round(float(accuracy_score(y_te, nb_pred)), 4),
-                                 "svm_accuracy": round(float(accuracy_score(y_te, svm_pred)), 4),
-                                 "nb_share_predicting_top2": round(share_top2, 4),
-                                 "n_disagreements": int(differ.sum()), "n_test": int(len(y_te))}},
-                   indent=2), encoding="utf-8")
-    print("\nWrote results_task7.json")
-
-
-if __name__ == "__main__":
-    main()
+print(f"Results saved to: {OUTPUT_FILE.name}")
